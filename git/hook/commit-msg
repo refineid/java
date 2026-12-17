@@ -1,4 +1,6 @@
 #!/bin/sh
+# Copyright 2026 Petri Koistinen
+# SPDX-License-Identifier: Apache-2.0
 # Golden rule #1: no commit trailers (especially Co-authored-by: AI).
 
 msg="$1"
