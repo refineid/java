@@ -7,9 +7,15 @@ cd "$REPO_TOP"
 
 PYTHONDONTWRITEBYTECODE=1 python3 "$REPO_TOP/tools/check-spdx-headers.py" --staged
 
-# Skip compilation if no Java source or pom.xml is staged.
+# Skip stamping and compilation if no Java source or pom.xml is staged.
 if ! git diff --cached --name-only --diff-filter=ACMR | grep -qE '(^pom\.xml$|\.java$)'; then
     exit 0
+fi
+
+stamped=$("$REPO_TOP/scripts/stamp-version.sh" --if-date-changed)
+if [ -n "$stamped" ]; then
+    echo "$stamped"
+    git add "$REPO_TOP/pom.xml"
 fi
 
 mvn -B -q test-compile
