@@ -5,6 +5,8 @@ set -eu
 REPO_TOP=$(git rev-parse --show-toplevel)
 cd "$REPO_TOP"
 
+PYTHONDONTWRITEBYTECODE=1 python3 "$REPO_TOP/tools/check-spdx-headers.py" --staged
+
 # Skip compilation if no Java source or pom.xml is staged.
 if ! git diff --cached --name-only --diff-filter=ACMR | grep -qE '(^pom\.xml$|\.java$)'; then
     exit 0
