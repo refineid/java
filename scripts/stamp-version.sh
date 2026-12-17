@@ -15,24 +15,26 @@
 #              version that means different instants in different
 #              places is not a version.
 #
-# The same scheme every RefineID project uses; Apple splits it into two
-# settings because Apple wants two numbers, and Maven takes one string,
-# so here the bucket is the fourth component.
-#
-# Nothing else in the file is touched, and a stamp that matched nothing
-# fails rather than passing silently -- a version that quietly did not
-# change is found at the next release, by which time it is a puzzle.
+# Usage:
+#   scripts/stamp-version.sh                  # always update pom.xml to current UTC stamp
+#   scripts/stamp-version.sh --if-date-changed # no-op if pom.xml already carries today's UTC YY.M.D
+#   scripts/stamp-version.sh --dry-run        # print what would be stamped
 
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
 read -r yy mm dd hh mn <<<"$(TZ=UTC date '+%y %m %d %H %M')"
-version="${yy}.$((10#$mm)).$((10#$dd)).$((10#$hh * 10 + 10#$mn / 10))"
+today="${yy}.$((10#$mm)).$((10#$dd))"
+version="${today}.$((10#$hh * 10 + 10#$mn / 10))"
 
+if_date_changed=0
 case "${1:-}" in
   --dry-run)
     echo "would stamp ${version}"
     exit 0
+    ;;
+  --if-date-changed)
+    if_date_changed=1
     ;;
   "") ;;
   *)
@@ -41,9 +43,41 @@ case "${1:-}" in
     ;;
 esac
 
-# The project version is the first <version> in the file, the one that
-# belongs to this artifact rather than to a dependency.
-/usr/bin/sed -i '' -E "1,/<\/version>/ s|(<version>)[^<]*(</version>)|\1${version}\2|" pom.xml
+current=$(awk '
+  match($0, /<version>[^<]*<\/version>/) {
+    s = substr($0, RSTART + 9, RLENGTH - 19)
+    print s
+    exit
+  }
+' pom.xml)
+
+if [[ -z "$current" ]]; then
+  echo "stamping failed: no <version> element found in pom.xml" >&2
+  exit 1
+fi
+
+if [[ "$if_date_changed" -eq 1 ]]; then
+  current_day="${current%.*}"
+  if [[ "$current_day" == "$today" ]]; then
+    exit 0
+  fi
+fi
+
+tmp="$(mktemp pom.xml.tmp.XXXXXX)"
+trap 'rm -f "$tmp"' EXIT
+chmod 0644 "$tmp"
+
+awk -v version="$version" '
+  !done && match($0, /<version>[^<]*<\/version>/) {
+    $0 = substr($0, 1, RSTART - 1) "<version>" version "</version>" substr($0, RSTART + RLENGTH)
+    done = 1
+  }
+  { print }
+  END { if (!done) exit 1 }
+' pom.xml >"$tmp"
+
+mv "$tmp" pom.xml
+trap - EXIT
 
 grep -q "<version>${version}</version>" pom.xml || {
   echo "stamping changed nothing; pom.xml is not shaped as expected" >&2
