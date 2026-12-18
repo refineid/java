@@ -1,7 +1,8 @@
 # RefineID-Java
 
-Future work: a cross-platform document-signing application for Finnish
-identity cards. The aim is PAdES / CAdES / ASiC-E signing and validation
+Future work: a cross-platform document-signing application for Finnish FINEID
+(citizen and organizational) and Estonian eID cards. The aim is PAdES / CAdES /
+ASiC-E signing and validation
 with qualified timestamps and EU trusted-list handling, built on
 [EU DSS](https://github.com/esig/dss).
 
