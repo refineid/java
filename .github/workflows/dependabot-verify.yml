@@ -47,7 +47,38 @@ jobs:
             echo "::error::Checked out $actual, expected $EXPECTED_SHA" >&2
             exit 1
           fi
-          mvn -B test
+          log=$(mktemp)
+          trap 'rm -f "$log"' EXIT
+          base_args=(
+            -B
+            -Daether.connector.http.retryHandler.count=5
+            -Daether.connector.http.retryHandler.interval=5000
+            -Daether.connector.http.retryHandler.intervalMax=60000
+            -Daether.connector.http.retryHandler.serviceUnavailable=429,502,503,504
+            -Daether.transport.http.retryHandler.count=5
+            -Daether.transport.http.retryHandler.interval=5000
+            -Daether.transport.http.retryHandler.intervalMax=60000
+            -Daether.transport.http.retryHandler.serviceUnavailable=429,502,503,504
+          )
+          backoffs=(30 60)
+          for attempt in 1 2 3; do
+            args=("${base_args[@]}")
+            if [ "$attempt" -gt 1 ]; then
+              args+=(-U)
+            fi
+            rc=0
+            mvn "${args[@]}" test 2>&1 | tee "$log" || rc=$?
+            if [ "$rc" -eq 0 ]; then
+              exit 0
+            fi
+            if [ "$attempt" -lt 3 ] && grep -Eiq 'Could not transfer artifact.*status code: (429|502|503|504)|Too Many Requests' "$log"; then
+              delay="${backoffs[$((attempt - 1))]}"
+              echo "::warning::Maven Central transient HTTP rate-limit/5xx error (attempt ${attempt}/3); backing off ${delay}s before retry."
+              sleep "$delay"
+              continue
+            fi
+            exit "$rc"
+          done
 
   verify-actions:
     if: >-
