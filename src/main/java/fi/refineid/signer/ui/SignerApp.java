@@ -52,6 +52,15 @@ import javafx.stage.Stage;
  */
 public final class SignerApp extends Application {
 
+  private static final int SECTION_GAP = 12;
+  private static final int ACTION_GAP = 8;
+  private static final int WINDOW_PADDING = 20;
+  private static final int INITIAL_WIDTH = 620;
+  private static final int INITIAL_HEIGHT = 720;
+  private static final int TITLE_FONT_SIZE = 22;
+  private static final int DROP_TARGET_MIN_HEIGHT = 90;
+  private static final int DROP_BORDER_RADIUS = 8;
+
   private final List<Path> documents = new ArrayList<>();
   private final ListView<String> chosen = new ListView<>();
   private final ListView<String> results = new ListView<>();
@@ -112,7 +121,7 @@ public final class SignerApp extends Application {
     Button choose = new Button("Choose…");
     choose.setOnAction(event -> chooseFiles(stage));
 
-    VBox layout = new VBox(12,
+    VBox layout = new VBox(SECTION_GAP,
         menus(),
         title(),
         signer,
@@ -124,15 +133,15 @@ public final class SignerApp extends Application {
         container,
         separately,
         plan,
-        new HBox(8, choose, sign),
+        new HBox(ACTION_GAP, choose, sign),
         new Label("Results"),
         results);
-    layout.setPadding(new Insets(20));
+    layout.setPadding(new Insets(WINDOW_PADDING));
     VBox.setVgrow(chosen, Priority.ALWAYS);
     VBox.setVgrow(results, Priority.ALWAYS);
 
     stage.setTitle("RefineID Signer");
-    stage.setScene(new Scene(layout, 620, 720));
+    stage.setScene(new Scene(layout, INITIAL_WIDTH, INITIAL_HEIGHT));
     // Read again whenever the window comes forward. A card is put in
     // after the application is already open, and a window that read
     // once at startup says there is no card while it signs documents.
@@ -151,7 +160,7 @@ public final class SignerApp extends Application {
 
   private Label title() {
     Label label = new Label("RefineID Signer");
-    label.setFont(Font.font(label.getFont().getFamily(), 22));
+    label.setFont(Font.font(label.getFont().getFamily(), TITLE_FONT_SIZE));
     return label;
   }
 
@@ -197,9 +206,9 @@ public final class SignerApp extends Application {
   private StackPane dropArea() {
     Label invitation = new Label("Drop documents here");
     StackPane area = new StackPane(invitation);
-    area.setMinHeight(90);
+    area.setMinHeight(DROP_TARGET_MIN_HEIGHT);
     area.setStyle(
-        "-fx-border-color: -fx-accent; -fx-border-style: dashed; -fx-border-radius: 8;");
+        "-fx-border-color: -fx-accent; -fx-border-style: dashed; -fx-border-radius: " + DROP_BORDER_RADIUS + ";");
     area.setOnDragOver(event -> {
       if (event.getDragboard().hasFiles()) {
         event.acceptTransferModes(TransferMode.COPY);

@@ -21,8 +21,8 @@ import org.junit.jupiter.api.Test;
 
 class CardSignerTest {
 
-  private static final byte[] SAMPLE_DATA = new byte[] {1, 2, 3};
-  private static final byte[] SAMPLE_SIGNATURE = new byte[] {4, 5, 6};
+  private static final byte[] SAMPLE_DATA = "document".getBytes(java.nio.charset.StandardCharsets.US_ASCII);
+  private static final byte[] SAMPLE_SIGNATURE = "mock signature".getBytes(java.nio.charset.StandardCharsets.US_ASCII);
 
   @Test
   @DisplayName("CardSigner keeps an unshared copy of PIN 2 and zeroes it on close")

@@ -4,6 +4,7 @@
 set -eu
 REPO_TOP=$(git rev-parse --show-toplevel)
 cd "$REPO_TOP"
+sh tools/check-numbers.sh --staged
 
 PYTHONDONTWRITEBYTECODE=1 python3 "$REPO_TOP/tools/check-spdx-headers.py" --staged
 

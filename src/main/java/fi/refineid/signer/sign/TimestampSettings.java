@@ -29,6 +29,9 @@ public record TimestampSettings(String address, String username, String password
   /** The qualified authority every RefineID client shares. */
   public static final String DEFAULT_ADDRESS = "http://timestamp.sectigo.com/qualified";
 
+  // RFC 9293 section 3.1, Destination Port (unsigned 16 bits).
+  private static final int MAX_TCP_PORT = 0xffff;
+
   private static final String ADDRESS_KEY = "timestamp.address";
   private static final String USERNAME_KEY = "timestamp.username";
   private static final String PASSWORD_KEY = "timestamp.password";
@@ -74,26 +77,43 @@ public record TimestampSettings(String address, String username, String password
    */
   public boolean isAddressUsable() {
     try {
-      URI uri = URI.create(address);
-      return uri.getHost() != null
-          && (uri.getScheme().equals("http") || uri.getScheme().equals("https"));
-    } catch (RuntimeException malformed) {
+      endpoint();
+      return true;
+    } catch (IllegalArgumentException malformed) {
       return false;
+    }
+  }
+
+  // RFC 9110 sections 4.2.1 and 4.2.2. Let the JDK's HTTP handlers
+  // supply the default ports. IANA reserves TCP port zero.
+  private java.net.URL endpoint() {
+    URI uri;
+    try {
+      uri = new URI(address);
+    } catch (java.net.URISyntaxException malformed) {
+      throw new IllegalArgumentException("Invalid timestamp authority");
+    }
+    if (uri.getHost() == null || uri.getRawUserInfo() != null
+        || !("http".equalsIgnoreCase(uri.getScheme()) || "https".equalsIgnoreCase(uri.getScheme()))
+        || uri.getPort() == 0 || uri.getPort() > MAX_TCP_PORT) {
+      throw new IllegalArgumentException("Invalid timestamp authority");
+    }
+    try {
+      return uri.toURL();
+    } catch (java.net.MalformedURLException malformed) {
+      throw new IllegalArgumentException("Invalid timestamp authority");
     }
   }
 
   /** The host the credentials belong to. */
   public String host() {
-    return URI.create(address).getHost();
+    return endpoint().getHost();
   }
 
   /** The port, defaulted by scheme when the address names none. */
   public int port() {
-    URI uri = URI.create(address);
-    if (uri.getPort() != -1) {
-      return uri.getPort();
-    }
-    return "https".equals(uri.getScheme()) ? 443 : 80;
+    java.net.URL url = endpoint();
+    return url.getPort() == -1 ? url.getDefaultPort() : url.getPort();
   }
 
   private static Preferences store() {

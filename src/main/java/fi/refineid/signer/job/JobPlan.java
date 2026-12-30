@@ -26,6 +26,7 @@ public record JobPlan(List<Path> documents, JobShape shape, PinPolicy pin) {
    * application holds it for the job (ADR-0008).
    */
   public static final int MAX_SIGNATURES_PER_HELD_PIN = 25;
+  private static final int PROMPTS_FOR_TWICE = 2;
 
   public JobPlan {
     documents = List.copyOf(documents);
@@ -78,7 +79,7 @@ public record JobPlan(List<Path> documents, JobShape shape, PinPolicy pin) {
         : documents.size() + " documents";
     String promptCount = switch (prompts) {
       case 1 -> "PIN 2 once";
-      case 2 -> "PIN 2 twice";
+      case PROMPTS_FOR_TWICE -> "PIN 2 twice";
       default -> "PIN 2 " + prompts + " times";
     };
     String work = switch (shape) {

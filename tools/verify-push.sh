@@ -4,6 +4,7 @@
 set -eu
 REPO_TOP=$(git rev-parse --show-toplevel)
 cd "$REPO_TOP"
+sh tools/check-numbers.sh --push
 
 # Determine changed files against upstream if available, otherwise run full tests.
 UPSTREAM=$(git rev-parse --abbrev-ref --symbolic-full-name '@{u}' 2>/dev/null || true)
