@@ -18,6 +18,8 @@ import org.junit.jupiter.api.Test;
 
 class SigningJobTest {
 
+  private static final int REJECTED_ATTEMPT = 2;
+
   private static final List<Path> THREE_PDFS =
       List.of(Path.of("first.pdf"), Path.of("second.pdf"), Path.of("third.pdf"));
 
@@ -64,16 +66,16 @@ class SigningJobTest {
         new JobPlan(THREE_PDFS, JobShape.EACH_DOCUMENT, PinPolicy.ASK_ONCE_FOR_THE_JOB);
     RecordingProgress progress = new RecordingProgress();
     List<DocumentOutcome> outcomes = new SigningJob(signer, Path.of("out")).run(plan, progress);
+    assertEquals(THREE_PDFS.size(), outcomes.size());
 
     assertEquals(1, calls.get(), "must not present a rejected PIN for later documents");
     assertEquals(List.of(Path.of("first.pdf")), progress.started);
-    assertEquals(3, outcomes.size());
     assertEquals(outcomes, progress.finished);
 
     DocumentOutcome.Failed first = assertInstanceOf(DocumentOutcome.Failed.class, outcomes.get(0));
     assertEquals("The card refused that PIN", first.reason());
     assertInstanceOf(DocumentOutcome.Skipped.class, outcomes.get(1));
-    assertInstanceOf(DocumentOutcome.Skipped.class, outcomes.get(2));
+    assertInstanceOf(DocumentOutcome.Skipped.class, outcomes.getLast());
   }
 
   @Test
@@ -84,7 +86,7 @@ class SigningJobTest {
         new DocumentSigner() {
           @Override
           public void signPdf(Path document, Path output) throws SigningFailedException {
-            if (calls.incrementAndGet() == 2) {
+            if (calls.incrementAndGet() == REJECTED_ATTEMPT) {
               throw SigningFailedException.pinFailure("The card has blocked that PIN");
             }
           }
@@ -96,13 +98,14 @@ class SigningJobTest {
     JobPlan plan = new JobPlan(THREE_PDFS, JobShape.EACH_DOCUMENT, PinPolicy.ASK_EACH_SIGNATURE);
     RecordingProgress progress = new RecordingProgress();
     List<DocumentOutcome> outcomes = new SigningJob(signer, Path.of("out")).run(plan, progress);
+    assertEquals(THREE_PDFS.size(), outcomes.size());
 
-    assertEquals(2, calls.get());
+    assertEquals(REJECTED_ATTEMPT, calls.get());
     assertInstanceOf(DocumentOutcome.Signed.class, outcomes.get(0));
     DocumentOutcome.Failed second =
         assertInstanceOf(DocumentOutcome.Failed.class, outcomes.get(1));
     assertEquals("The card has blocked that PIN", second.reason());
-    assertInstanceOf(DocumentOutcome.Skipped.class, outcomes.get(2));
+    assertInstanceOf(DocumentOutcome.Skipped.class, outcomes.getLast());
   }
 
   @Test
@@ -127,11 +130,12 @@ class SigningJobTest {
         new JobPlan(THREE_PDFS, JobShape.EACH_DOCUMENT, PinPolicy.ASK_ONCE_FOR_THE_JOB);
     RecordingProgress progress = new RecordingProgress();
     List<DocumentOutcome> outcomes = new SigningJob(signer, Path.of("out")).run(plan, progress);
+    assertEquals(THREE_PDFS.size(), outcomes.size());
 
-    assertEquals(3, calls.get());
+    assertEquals(THREE_PDFS.size(), calls.get());
     DocumentOutcome.Failed first = assertInstanceOf(DocumentOutcome.Failed.class, outcomes.get(0));
     assertEquals("first.pdf was not signed: corrupt xref", first.reason());
     assertInstanceOf(DocumentOutcome.Signed.class, outcomes.get(1));
-    assertInstanceOf(DocumentOutcome.Signed.class, outcomes.get(2));
+    assertInstanceOf(DocumentOutcome.Signed.class, outcomes.getLast());
   }
 }

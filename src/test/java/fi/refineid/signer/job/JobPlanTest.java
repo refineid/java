@@ -24,6 +24,9 @@ import org.junit.jupiter.api.Test;
  */
 class JobPlanTest {
 
+  // Independent expectation for the held-PIN limit.
+  private static final int HELD_PIN_LIMIT = 25;
+
   private static final List<Path> THREE = List.of(
       Path.of("contract.pdf"), Path.of("appendix.pdf"), Path.of("terms.pdf"));
 
@@ -39,8 +42,8 @@ class JobPlanTest {
   @DisplayName("documents signed separately cost one PIN 2 each")
   void separateAsksPerDocument() {
     JobPlan plan = new JobPlan(THREE, JobShape.EACH_DOCUMENT, PinPolicy.ASK_EACH_SIGNATURE);
-    assertEquals(3, plan.signatureCount());
-    assertEquals(3, plan.pinEntries());
+    assertEquals(THREE.size(), plan.signatureCount());
+    assertEquals(THREE.size(), plan.pinEntries());
   }
 
   @Test
@@ -62,7 +65,8 @@ class JobPlanTest {
   @Test
   @DisplayName("two prompts read as twice, not as PIN 2 2 times")
   void twoReadsProperly() {
-    JobPlan plan = new JobPlan(THREE.subList(0, 2), JobShape.EACH_DOCUMENT, PinPolicy.ASK_EACH_SIGNATURE);
+    JobPlan plan = new JobPlan(List.of(THREE.getFirst(), THREE.getLast()),
+        JobShape.EACH_DOCUMENT, PinPolicy.ASK_EACH_SIGNATURE);
     assertTrue(plan.summary().contains("twice"), plan.summary());
   }
 
@@ -70,7 +74,7 @@ class JobPlanTest {
   @DisplayName("a PIN held for the job is typed once however many signatures are made")
   void heldPinIsTypedOnce() {
     JobPlan plan = new JobPlan(THREE, JobShape.EACH_DOCUMENT, PinPolicy.ASK_ONCE_FOR_THE_JOB);
-    assertEquals(3, plan.signatureCount(), "the card still verifies before every signature");
+    assertEquals(THREE.size(), plan.signatureCount(), "the card still verifies before every signature");
     assertEquals(1, plan.pinEntries(), "but the holder types it once");
     assertTrue(plan.summary().contains("once"), plan.summary());
   }
@@ -82,23 +86,23 @@ class JobPlanTest {
   @Test
   @DisplayName("PIN 2 may be held for 25 signatures and not for 26")
   void heldPinLimit() {
-    assertFalse(new JobPlan(documents(25), JobShape.EACH_DOCUMENT, PinPolicy.ASK_ONCE_FOR_THE_JOB)
+    assertFalse(new JobPlan(documents(HELD_PIN_LIMIT), JobShape.EACH_DOCUMENT, PinPolicy.ASK_ONCE_FOR_THE_JOB)
         .exceedsHeldPinLimit());
-    assertTrue(new JobPlan(documents(26), JobShape.EACH_DOCUMENT, PinPolicy.ASK_ONCE_FOR_THE_JOB)
+    assertTrue(new JobPlan(documents(HELD_PIN_LIMIT + 1), JobShape.EACH_DOCUMENT, PinPolicy.ASK_ONCE_FOR_THE_JOB)
         .exceedsHeldPinLimit());
   }
 
   @Test
   @DisplayName("the limit counts signatures, so a container of many documents is within it")
   void containerIsWithinTheLimit() {
-    assertFalse(new JobPlan(documents(100), JobShape.ONE_CONTAINER, PinPolicy.ASK_ONCE_FOR_THE_JOB)
+    assertFalse(new JobPlan(documents(HELD_PIN_LIMIT + 1), JobShape.ONE_CONTAINER, PinPolicy.ASK_ONCE_FOR_THE_JOB)
         .exceedsHeldPinLimit());
   }
 
   @Test
   @DisplayName("the limit does not apply when the token collects PIN 2 itself")
   void tokenCollectedPinIsNotLimited() {
-    assertFalse(new JobPlan(documents(100), JobShape.EACH_DOCUMENT, PinPolicy.ASK_EACH_SIGNATURE)
+    assertFalse(new JobPlan(documents(HELD_PIN_LIMIT + 1), JobShape.EACH_DOCUMENT, PinPolicy.ASK_EACH_SIGNATURE)
         .exceedsHeldPinLimit());
   }
 
@@ -106,7 +110,7 @@ class JobPlanTest {
   @DisplayName("a job over the limit says so, and says what the limit is")
   void summaryNamesTheLimit() {
     String summary =
-        new JobPlan(documents(26), JobShape.EACH_DOCUMENT, PinPolicy.ASK_ONCE_FOR_THE_JOB).summary();
+        new JobPlan(documents(HELD_PIN_LIMIT + 1), JobShape.EACH_DOCUMENT, PinPolicy.ASK_ONCE_FOR_THE_JOB).summary();
     assertTrue(summary.contains("25"), summary);
     assertTrue(summary.contains("more than"), summary);
     assertFalse(summary.contains("you will be asked"), summary);

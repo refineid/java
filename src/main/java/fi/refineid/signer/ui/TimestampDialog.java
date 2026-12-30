@@ -47,11 +47,11 @@ final class TimestampDialog {
     GridPane fields = new GridPane();
     fields.setHgap(SPACING);
     fields.setVgap(SPACING);
-    fields.addRow(0, new Label("Address"), address);
-    fields.addRow(1, new Label("User name"), username);
-    fields.addRow(2, new Label("Password"), password);
+    fields.addRow(fields.getRowCount(), new Label("Address"), address);
+    fields.addRow(fields.getRowCount(), new Label("User name"), username);
+    fields.addRow(fields.getRowCount(), new Label("Password"), password);
     fields.add(new Label("Leave the credentials empty unless the authority asks for them."),
-        0, 3, 2, 1);
+        0, fields.getRowCount(), fields.getColumnCount(), 1);
     dialog.getDialogPane().setContent(fields);
 
     if (dialog.showAndWait().orElse(ButtonType.CANCEL) != ButtonType.OK) {
