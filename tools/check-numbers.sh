@@ -28,4 +28,19 @@ case "$1" in
         if [ "$input" = empty ]; then set -- HEAD; elif [ "$#" = 0 ]; then exit 0; fi ;;
     *) exit 2 ;;
 esac
-exec "$java" --source 21 tools/CheckNumbers.java "$@"
+tmp=${TMPDIR:-/tmp}
+list=
+batch=
+cleanup() {
+    [ -z "$list" ] || rm -f "$list"
+    [ -z "$batch" ] || rm -f "$batch"
+}
+trap cleanup EXIT HUP INT TERM
+list=$(mktemp "${tmp%/}/check-numbers-list.XXXXXX")
+batch=$(mktemp "${tmp%/}/check-numbers-batch.XXXXXX")
+
+for tree in "$@"; do
+    git ls-tree -rz --format='%(objectname) %(path)' "$tree" -- src tools > "$list"
+    git cat-file -Z --batch='%(objecttype) %(objectsize) %(rest)' < "$list" > "$batch"
+    "$java" --source 21 tools/CheckNumbers.java < "$batch"
+done
