@@ -75,10 +75,8 @@ class CheckNumbers extends TreePathScanner<Void, Void> {
     }
   }
 
-  private static String git(String... args) throws Exception {
-    var command = new ArrayList<>(List.of("git"));
-    Collections.addAll(command, args);
-    var process = new ProcessBuilder(command).redirectError(ProcessBuilder.Redirect.INHERIT).start();
+  private static String readGit(ProcessBuilder command) throws Exception {
+    var process = command.redirectError(ProcessBuilder.Redirect.INHERIT).start();
     String result = new String(process.getInputStream().readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
     if (process.waitFor() != 0) throw new IOException("Git snapshot unavailable");
     return result;
@@ -98,8 +96,10 @@ class CheckNumbers extends TreePathScanner<Void, Void> {
     if (check(List.of(fixture)).size() != EXPECTED_FIXTURE_FINDINGS) throw new AssertionError("Java numeric check failed");
     for (String tree : args) {
       var sources = new ArrayList<JavaFileObject>();
-      for (String path : git("ls-tree", "-rz", "--name-only", tree, "--", "src", "tools").split("\0")) {
-        if (path.endsWith(".java")) sources.add(source(path, git("show", tree + ":" + path)));
+      for (String path : readGit(new ProcessBuilder("git", "ls-tree", "-rz", "--name-only", tree, "--", "src", "tools")).split("\0")) {
+        if (path.endsWith(".java")) {
+          sources.add(source(path, readGit(new ProcessBuilder("git", "show", tree + ":" + path))));
+        }
       }
       if (sources.isEmpty()) continue;
       var findings = check(sources);
