@@ -3,8 +3,9 @@
 
 import com.sun.source.tree.*;
 import com.sun.source.util.*;
-import java.io.IOException;
+import java.io.*;
 import java.net.URI;
+import java.nio.charset.StandardCharsets;
 import java.util.*;
 import javax.lang.model.element.Modifier;
 import javax.tools.*;
@@ -75,11 +76,34 @@ class CheckNumbers extends TreePathScanner<Void, Void> {
     }
   }
 
-  private static String readGit(ProcessBuilder command) throws Exception {
-    var process = command.redirectError(ProcessBuilder.Redirect.INHERIT).start();
-    String result = new String(process.getInputStream().readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
-    if (process.waitFor() != 0) throw new IOException("Git snapshot unavailable");
-    return result;
+  private static String readNulString(InputStream in) throws IOException {
+    var out = new ByteArrayOutputStream();
+    int b;
+    while ((b = in.read()) > 0) {
+      out.write(b);
+    }
+    if (b < 0 && out.size() == 0) return null;
+    if (b < 0) throw new IOException("Git snapshot unavailable");
+    return out.toString(StandardCharsets.UTF_8);
+  }
+
+  private static List<JavaFileObject> readSnapshot(InputStream in) throws Exception {
+    var sources = new ArrayList<JavaFileObject>();
+    for (String header; (header = readNulString(in)) != null; ) {
+      if (!header.startsWith("blob ")) throw new IOException("Git snapshot unavailable");
+      String rest = header.substring("blob ".length());
+      int space = rest.indexOf(' ');
+      if (space <= 0) throw new IOException("Git snapshot unavailable");
+      int size = Integer.parseInt(rest.substring(0, space));
+      if (size < 0) throw new IOException("Git snapshot unavailable");
+      String path = rest.substring(space + 1);
+      byte[] content = in.readNBytes(size);
+      if (content.length != size || in.read() != 0) throw new IOException("Git snapshot unavailable");
+      if (path.endsWith(".java")) {
+        sources.add(source(path, new String(content, StandardCharsets.UTF_8)));
+      }
+    }
+    return sources;
   }
 
   public static void main(String[] args) throws Exception {
@@ -94,17 +118,10 @@ class CheckNumbers extends TreePathScanner<Void, Void> {
         }
         """);
     if (check(List.of(fixture)).size() != EXPECTED_FIXTURE_FINDINGS) throw new AssertionError("Java numeric check failed");
-    for (String tree : args) {
-      var sources = new ArrayList<JavaFileObject>();
-      for (String path : readGit(new ProcessBuilder("git", "ls-tree", "-rz", "--name-only", tree, "--", "src", "tools")).split("\0")) {
-        if (path.endsWith(".java")) {
-          sources.add(source(path, readGit(new ProcessBuilder("git", "show", tree + ":" + path))));
-        }
-      }
-      if (sources.isEmpty()) continue;
-      var findings = check(sources);
-      findings.forEach(System.err::println);
-      if (!findings.isEmpty()) System.exit(1);
-    }
+    var sources = readSnapshot(new BufferedInputStream(System.in));
+    if (sources.isEmpty()) return;
+    var findings = check(sources);
+    findings.forEach(System.err::println);
+    if (!findings.isEmpty()) System.exit(1);
   }
 }
