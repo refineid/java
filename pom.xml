@@ -7,7 +7,7 @@
   <groupId>fi.refineid</groupId>
   <artifactId>refineid-signer</artifactId>
   <!-- YY.M.D, the release date, no zero padding. -->
-  <version>26.12.30.155</version>
+  <version>26.12.31.140</version>
   <packaging>jar</packaging>
 
   <name>RefineID Signer</name>
