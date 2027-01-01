@@ -26,9 +26,12 @@ Dormant Java repository.
 
 ## Review
 
-Self-review directly verifiable routine maintenance (include
-`Self-reviewed:` in the squash body). Use focused review for bounded
-questions, and deep review (one strong reviewer from a distinct training
-organization via [.agents/skills/deep-code-review/SKILL.md](.agents/skills/deep-code-review/SKILL.md))
-for semantic changes to credentials, trust, crypto, signing, security
-boundaries, release integrity, or agent authority.
+Follow
+[working-method.md](https://github.com/refineid/core/blob/main/Documentation/policy/working-method.md#review)
+and
+[Core's review procedure](https://github.com/refineid/core/blob/main/.agents/skills/deep-code-review/SKILL.md):
+self-review directly verifiable routine maintenance (include
+`Self-reviewed:` in the squash body), use focused review for bounded
+questions, and use deep review for semantic changes to credentials,
+trust, crypto, signing, security boundaries, release integrity, or agent
+authority.
