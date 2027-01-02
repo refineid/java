@@ -1,6 +1,8 @@
 #!/bin/sh
-# Copyright 2026 Petri Koistinen
+# Copyright Petri Koistinen
 # SPDX-License-Identifier: Apache-2.0
 set -eu
 REPO_TOP=$(git rev-parse --show-toplevel)
+remote="${1:-origin}"
+PYTHONDONTWRITEBYTECODE=1 python3 "$REPO_TOP/tools/touched-files-gate.py" push "$remote"
 exec "$REPO_TOP/tools/verify-push.sh"
