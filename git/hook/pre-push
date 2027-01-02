@@ -4,5 +4,8 @@
 set -eu
 REPO_TOP=$(git rev-parse --show-toplevel)
 remote="${1:-origin}"
-PYTHONDONTWRITEBYTECODE=1 python3 "$REPO_TOP/tools/touched-files-gate.py" push "$remote"
-exec "$REPO_TOP/tools/verify-push.sh"
+updates=$(mktemp "${TMPDIR:-/tmp}/java-push-updates.XXXXXX")
+trap 'rm -f "$updates"' EXIT INT TERM
+cat > "$updates"
+PYTHONDONTWRITEBYTECODE=1 python3 "$REPO_TOP/tools/touched-files-gate.py" push "$remote" < "$updates"
+"$REPO_TOP/tools/verify-push.sh" < "$updates"
