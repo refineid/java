@@ -1,6 +1,17 @@
 #!/bin/sh
-# Copyright 2026 Petri Koistinen
+# Copyright Petri Koistinen
 # SPDX-License-Identifier: Apache-2.0
 set -eu
 REPO_TOP=$(git rev-parse --show-toplevel)
-exec "$REPO_TOP/tools/verify-push.sh"
+remote="${1:-origin}"
+updates=$(mktemp "${TMPDIR:-/tmp}/java-push-updates.XXXXXX")
+trap 'rm -f "$updates"' EXIT
+trap 'rm -f "$updates"; exit 130' INT
+trap 'rm -f "$updates"; exit 143' TERM
+if [ -t 0 ]; then
+    : > "$updates"
+else
+    cat > "$updates"
+fi
+PYTHONDONTWRITEBYTECODE=1 python3 "$REPO_TOP/tools/touched-files-gate.py" push "$remote" < "$updates"
+"$REPO_TOP/tools/verify-push.sh" < "$updates"
