@@ -4,8 +4,10 @@ Dormant Java repository.
 
 ## Rules
 
-- **Worktrees & gates:** never edit the main checkout or put worktrees
-  under `/tmp`; use `../wt/java-<topic>` on `<topic>`. Never
+- **Gates & worktrees:** follow
+  [working-method.md](https://github.com/refineid/core/blob/main/Documentation/policy/working-method.md#commits-branching-and-integration)
+  for direct commits to a clean, fast-forwarded `main` vs. worktrees
+  under `../wt/java-<topic>` on `<topic>` (never under `/tmp`). Never
   `--no-verify` or weaken checks.
 - **Security & hygiene floors:** PIN1, PIN2, PUK, and CAN never travel
   over any network and are never logged or formatted (including
@@ -20,9 +22,10 @@ Dormant Java repository.
 - **No backwards compatibility:** delete replaced code/APIs/scripts and
   update callers in the same change. Comments describe present behavior
   only.
-- **Commits & integration:** small focused commits once checks pass,
-  push, open a PR, squash-merge into `main` once checks and required
-  review pass, then sync `main` and remove the worktree/branch.
+- **Commits & integration:** small focused commits once checks pass;
+  push directly for trivial changes or open a PR from a worktree,
+  squash-merge into `main` once checks and required review pass, then
+  fast-forward clean `main` and remove the worktree/branch.
 
 ## Review
 
